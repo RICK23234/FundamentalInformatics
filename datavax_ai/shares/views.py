@@ -230,7 +230,7 @@ def share_detail_page(request: HttpRequest, hash_id: str) -> HttpResponse:
         form = SharePasswordForm(request.POST or None)
         if request.method == "POST" and form.is_valid():
             if share.verify_password(form.cleaned_data["password"]):
-                request.session[_session_unlock_key(hash_id)] = True
+                request.session[_session_unlock_key(share.hash_id)] = True
                 if _is_ajax(request):
                     return JsonResponse({"success": True})
                 return redirect("shares:detail", hash_id=hash_id)

@@ -5,7 +5,7 @@ from datetime import timedelta
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -82,6 +82,33 @@ class SharesTests(TestCase):
         self.assertEqual(b"".join(dl_resp.streaming_content), b"top secret bytes")
         share.refresh_from_db()
         self.assertEqual(share.downloads_count, 1)
+
+    def test_guest_slug_password_unlocks_preview_and_download(self) -> None:
+        password = "guest-test-password"
+        content = "guest publication text"
+        publication = Client().post(
+            reverse("shares:upload"),
+            {"code_content": content, "language": "text", "password": password},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(publication.status_code, 201)
+        details = publication.json()
+        self.assertTrue(details["slug"])
+        url = reverse("shares:detail", kwargs={"hash_id": details["slug"]})
+        self.assertEqual(details["redirect_url"], url)
+
+        locked = self.client.get(url)
+        self.assertContains(locked, "Введите пароль")
+        self.assertNotContains(locked, content)
+        wrong = self.client.post(url, {"password": "wrong"})
+        self.assertContains(wrong, "Неверный пароль")
+        self.assertNotContains(wrong, content)
+
+        unlocked = self.client.post(url, {"password": password}, follow=True)
+        self.assertContains(unlocked, content)
+        download = self.client.get(reverse("shares:download", kwargs={"hash_id": details["hash_id"]}))
+        self.assertEqual(download.status_code, 200)
+        self.assertEqual(b"".join(download.streaming_content), content.encode())
 
     def test_expired_share_returns_410_and_cleanup_command_removes_it(self) -> None:
         asset = FileAsset.create_from_bytes(b"old data", "old.txt")
