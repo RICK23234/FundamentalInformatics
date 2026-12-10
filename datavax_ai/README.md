@@ -66,8 +66,12 @@ python manage.py test
 
 ## Использование стороннего MCP
 
-Через инструмент `microsoft_docs_search` сервера Microsoft Learn выполнили запрос `Visual Studio Docker Compose run application stack docker compose up multi-container applications`. Сервер вернул [раздел документации по запуску через Docker Compose](https://learn.microsoft.com/visualstudio/docker/tutorials/tutorial-multi-container-app-mysql#run-the-application-stack-with-docker-compose). Мы открыли источник и сверили описание с [docker-compose.yml](docker-compose.yml) проекта.
+Playwright MCP подключили к Codex по stdio и использовали для проверки защищённой публикации. DataVax запустили локально с временной базой SQLite. Инструмент `browser_navigate` открыл редактор `/new/` в Microsoft Edge, а `browser_run_code_unsafe` выполнил сценарий публикации и проверил доступ в отдельной браузерной сессии.
 
-[Полный запрос и ответ сервера](../coursework/mcp/mcp-call.txt) · [Настройка MCP для VS Code](../.vscode/mcp.json)
+1. В редакторе ввели тестовый текст и пароль, затем нажали «Создать ссылку». DataVax вернул **HTTP 201**.
+2. Открыли ссылку в отдельной браузерной сессии. DataVax запросил пароль и отклонил неверный.
+3. Ввели верный пароль. Публикация открылась, текст в предпросмотре совпал с отправленным.
 
-![Фрагмент реального запроса к Microsoft Learn MCP и ответа сервера](../coursework/mcp/mcp-result.png)
+На скриншоте видны запуск Playwright MCP, вызовы инструментов и результат проверки.
+
+![Запуск Playwright MCP и проверка публикации с паролем](../coursework/mcp/playwright-mcp.png)
