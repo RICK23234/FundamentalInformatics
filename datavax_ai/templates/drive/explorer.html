@@ -95,7 +95,7 @@
                         <span class="folder-name" title="{{ folder.name }}">{{ folder.name }}</span>
                     </a>
                     <div style="display:flex;gap:4px;flex-shrink:0;">
-                        <a href="{% url 'drive:download_folder_zip' folder.uuid %}" class="btn btn-sm btn-icon" title="Скачать ZIP">↓</a>
+                        <a href="{% url 'drive:download_folder_zip' folder.uuid %}" class="btn btn-sm btn-icon" title="Скачать ZIP"><svg class="icon-inline" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"/><path d="m8 10 4 4 4-4"/><path d="M5 19h14"/></svg></a>
                         <button type="button" class="btn btn-sm btn-icon" title="Переименовать" data-rename-url="{% url 'drive:rename_folder' folder.uuid %}" data-current-name="{{ folder.name }}">✎</button>
                         <button type="button" class="btn btn-sm btn-icon" title="Переместить" data-move-url="{% url 'drive:move_folder' folder.uuid %}">⇄</button>
                         <button type="button" class="btn btn-danger btn-sm btn-icon" title="Удалить" data-delete-url="{% url 'drive:delete_folder' folder.uuid %}" data-item-name="{{ folder.name }}">✕</button>

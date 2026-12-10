@@ -3,6 +3,11 @@
 
 {% block title %}DataVax — Облачный диск и быстрый шеринг{% endblock %}
 
+{% block extra_css %}
+{% include 'includes/codemirror_assets.html' with mode='css' %}
+<link rel="stylesheet" href="{% static 'css/share-editor.css' %}">
+{% endblock %}
+
 {% block content %}
 <section class="hero-grid">
     <div>
@@ -17,9 +22,9 @@
             {% else %}
                 <a href="{% url 'accounts:sign_up' %}" class="btn btn-primary">Создать свой диск</a>
             {% endif %}
-            <a href="{% url 'shares:new' %}" class="btn">Новый шейр / Редактор кода</a>
-            <button type="button" id="formatsToggleBtn" class="btn">Поддерживаемые форматы</button>
+            <a href="#share-studio" class="btn">Создать ссылку</a>
         </div>
+        <button type="button" id="formatsToggleBtn" class="link-quiet">Поддерживаемые форматы</button>
 
         {% if request.user.is_authenticated %}
         <div class="card" style="margin-top:20px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
@@ -45,7 +50,7 @@
         </div>
         <h2 style="font-size:17px;margin-bottom:6px;">Быстрый шейр в один клик</h2>
         <p class="muted" style="font-size:13px;margin-bottom:14px;">
-            Перетащите любой файл до 100 МБ сюда или нажмите, чтобы мгновенно получить короткую ссылку на 24 часа.
+            Перетащите файл до 25 МБ сюда или нажмите — получите короткую ссылку из трёх слов на 7,5 минуты.
         </p>
         <span class="badge badge-accent">Drag & Drop · Без перезагрузки</span>
     </div>
@@ -69,6 +74,18 @@
         {% endfor %}
     </div>
 </div>
+
+<section id="share-studio" class="aero-studio">
+    <div class="studio-head">
+        <h2>Создать ссылку прямо здесь</h2>
+        <p>
+            Без регистрации ссылка собирается из трёх английских слов, живёт 7,5 минуты,
+            принимает файл до 25 МБ. Одновременно можно держать {{ guest_max_active }} ссылки.
+        </p>
+        <a class="help-link" href="{% url 'core:help' %}">Как пользоваться сайтом и API →</a>
+    </div>
+    {% include 'includes/share_creator.html' %}
+</section>
 
 <section class="feature-grid">
     <article class="card feature-card">
@@ -116,8 +133,12 @@
     </div>
 </section>
 {% endif %}
+
+
 {% endblock %}
 
 {% block extra_js %}
+{% include 'includes/codemirror_assets.html' with mode='js' %}
 <script src="{% static 'js/home.js' %}"></script>
+<script src="{% static 'js/editor.js' %}"></script>
 {% endblock %}

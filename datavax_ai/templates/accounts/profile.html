@@ -103,7 +103,7 @@
                         <p class="muted" style="font-size:12px;margin-bottom:8px;">{{ share.description|truncatechars:100 }}</p>
                     {% endif %}
                     <div class="muted mono" style="font-size:11px;">
-                        {{ share.asset.size|format_bytes }} · {{ share.created_at|date:"d.m.Y H:i" }} · ↓ {{ share.downloads_count }}
+                        {{ share.asset.size|format_bytes }} · {{ share.created_at|date:"d.m.Y H:i" }} · <svg class="icon-inline" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"/><path d="m8 10 4 4 4-4"/><path d="M5 19h14"/></svg> {{ share.downloads_count }}
                     </div>
                     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
                         {% if share.has_password %}<span class="badge badge-warning">Пароль</span>{% endif %}

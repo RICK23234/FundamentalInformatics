@@ -25,6 +25,13 @@
             </div>
         </div>
 
+        {% if share.slug %}
+        <div class="share-slug-row">
+            <span class="share-slug mono">/s/{{ share.slug }}</span>
+            <button type="button" class="btn btn-sm" data-copy-text="{{ share_url }}">Скопировать ссылку</button>
+        </div>
+        {% endif %}
+
         <div class="share-meta-bar">
             {% if share.is_anonymous or not share.user %}
                 <span>Автор: <strong>Аноним</strong></span>
@@ -42,7 +49,7 @@
                 <span class="badge badge-warning">Истекает: {{ share.expire_date|date:"d.m.Y H:i" }}</span>
             {% endif %}
             <span>·</span>
-            <span class="mono">👁 {{ share.views_count }} · ↓ {{ share.downloads_count }}</span>
+            <span class="mono"><svg class="icon-inline" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg> {{ share.views_count }} · <svg class="icon-inline" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"/><path d="m8 10 4 4 4-4"/><path d="M5 19h14"/></svg> {{ share.downloads_count }}</span>
         </div>
 
         <div class="share-toolbar">
@@ -56,10 +63,10 @@
             {% if request.user.is_authenticated %}
             <button type="button" id="saveToDriveBtn" class="btn btn-sm" data-save-url="{% url 'shares:save_to_drive' share.hash_id %}">Сохранить на Диск</button>
             <button type="button" id="likeShareBtn" class="btn btn-sm like-btn {% if user_liked %}active{% endif %}" data-like-url="{% url 'shares:like' share.hash_id %}">
-                ♥ <span id="likeShareCount">{{ like_count }}</span>
+                <svg class="icon-inline" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.3A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.7C19 15.6 12 20 12 20Z"/></svg> <span id="likeShareCount">{{ like_count }}</span>
             </button>
             {% else %}
-            <span class="badge">♥ {{ like_count }}</span>
+            <span class="badge"><svg class="icon-inline" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.3A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.7C19 15.6 12 20 12 20Z"/></svg> {{ like_count }}</span>
             {% endif %}
 
             <div style="margin-left:auto;display:flex;gap:8px;">

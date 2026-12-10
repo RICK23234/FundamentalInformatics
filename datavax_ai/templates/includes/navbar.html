@@ -2,17 +2,14 @@
 <header class="navbar">
     <div class="navbar-inner">
         <div style="display:flex;align-items:center;gap:18px;">
-            <a href="{% url 'core:home' %}" class="brand-link">
-                <img src="{% static 'images/logo.svg' %}" alt="DataVax" class="brand-logo">
-                <span>DataVax</span>
-                <span class="brand-badge">v2</span>
-            </a>
-
             <nav class="nav-links">
-                <a href="{% url 'core:home' %}" class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">Главная</a>
+                <a href="{% url 'core:home' %}" class="nav-link nav-home {% if request.resolver_match.url_name == 'home' %}active{% endif %}">
+                    <img src="{% static 'images/logo.svg' %}" alt="DataVax" class="nav-logo">
+                    Главная
+                </a>
                 <a href="{% url 'drive:root' %}" class="nav-link {% if request.resolver_match.app_name == 'drive' %}active{% endif %}">Мой диск</a>
                 <a href="{% url 'shares:new' %}" class="nav-link {% if request.resolver_match.url_name == 'new' %}active{% endif %}">Новый шейр</a>
-                <a href="{% url 'core:api_docs' %}" class="nav-link {% if request.resolver_match.url_name == 'api_docs' or request.resolver_match.url_name == 'info' %}active{% endif %}">API</a>
+                <a href="{% url 'core:help' %}" class="nav-link {% if request.resolver_match.url_name == 'help' %}active{% endif %}">Помощь</a>
             </nav>
         </div>
 
@@ -55,6 +52,6 @@
         <a href="{% url 'core:home' %}" class="nav-link">Главная</a>
         <a href="{% url 'drive:root' %}" class="nav-link">Мой диск</a>
         <a href="{% url 'shares:new' %}" class="nav-link">Новый шейр</a>
-        <a href="{% url 'core:api_docs' %}" class="nav-link">API</a>
+        <a href="{% url 'core:help' %}" class="nav-link">Помощь</a>
     </div>
 </header>

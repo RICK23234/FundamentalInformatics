@@ -38,7 +38,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const cm = CodeMirror.fromTextArea(editorTextarea, {
     mode: "text",
-    theme: "tomorrow-night-eighties",
+    theme: "default",
     lineNumbers: true,
     matchBrackets: true,
     autoCloseBrackets: true,
@@ -195,6 +195,8 @@ document.addEventListener("DOMContentLoaded", () => {
       window.location.href = data.redirect_url;
     } catch (err) {
       window.DataVax.showToast(err.message, "error");
+      const quotaNote = document.getElementById("guestQuotaNote");
+      if (quotaNote) quotaNote.textContent = err.message;
       submitBtn.disabled = false;
     }
   });

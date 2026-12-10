@@ -78,6 +78,8 @@ def create_share_record(
     password: str | None = None,
     expire_date: datetime | None = None,
     source_drive_file=None,
+    slug: str | None = None,
+    guest_identity: str = "",
 ) -> Share:
     """Create a Share with unique hash_id and securely hashed optional password."""
     resolved_user = user if (user is not None and user.is_authenticated) else None
@@ -86,6 +88,8 @@ def create_share_record(
 
     share = Share(
         hash_id=hash_id,
+        slug=slug,
+        guest_identity=guest_identity,
         user=resolved_user,
         source_drive_file=source_drive_file,
         asset=asset,

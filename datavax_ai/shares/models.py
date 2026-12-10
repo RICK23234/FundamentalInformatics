@@ -15,6 +15,8 @@ class Share(models.Model):
     """A shareable link pointing to an uploaded file, code snippet, or Drive file."""
 
     hash_id = models.CharField(max_length=16, unique=True, db_index=True)
+    slug = models.CharField(max_length=96, unique=True, null=True, blank=True, db_index=True)
+    guest_identity = models.CharField(max_length=40, blank=True, default="", db_index=True)
     user = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,

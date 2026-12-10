@@ -25,6 +25,14 @@ from core.services import (
 from drive.models import DriveFile, Folder
 from drive.services import unique_drive_filename, validate_upload_against_quota
 from shares.forms import ReportForm, SharePasswordForm
+from shares.guest import (
+    GUEST_MAX_ACTIVE,
+    GUEST_MAX_BYTES,
+    guest_expiration,
+    guest_identity,
+    guest_quota_left,
+    make_slug,
+)
 from shares.models import Like, Report, Share
 from shares.services import create_share_record, parse_bool_flag, parse_expiration
 
@@ -96,6 +104,20 @@ def create_share_handler(request: HttpRequest) -> HttpResponse:
     if request.method != "POST":
         return redirect("shares:new")
 
+    is_guest = not request.user.is_authenticated
+    max_bytes = GUEST_MAX_BYTES if is_guest else settings.DATAVAX_MAX_FILE_SIZE_BYTES
+    max_mb = 25 if is_guest else settings.DATAVAX_MAX_FILE_SIZE_MB
+
+    if is_guest and guest_quota_left(request) <= 0:
+        error_text = (
+            f"Гостевой режим: одновременно можно держать только {GUEST_MAX_ACTIVE} ссылки. "
+            "Дождитесь, пока истекут прежние (7,5 минуты), или создайте аккаунт."
+        )
+        if _is_ajax(request):
+            return JsonResponse({"success": False, "error": error_text}, status=429)
+        messages.error(request, error_text)
+        return redirect("shares:new")
+
     uploaded_file = request.FILES.get("uploaded_file") or request.FILES.get("file")
     code_content = request.POST.get("code_content")
     remote_url = (request.POST.get("remote_url") or request.POST.get("url") or "").strip()
@@ -111,13 +133,13 @@ def create_share_handler(request: HttpRequest) -> HttpResponse:
     asset: FileAsset | None = None
     try:
         if uploaded_file is not None:
-            if uploaded_file.size > settings.DATAVAX_MAX_FILE_SIZE_BYTES:
-                raise ValidationError(f"Максимальный размер файла — {settings.DATAVAX_MAX_FILE_SIZE_MB} МБ.")
+            if uploaded_file.size > max_bytes:
+                raise ValidationError(f"Максимальный размер файла — {max_mb} МБ.")
             asset = FileAsset.create_from_uploaded(uploaded_file)
             if not title:
                 title = uploaded_file.name
         elif remote_url:
-            data, filename, mime_type = fetch_remote_file(remote_url, max_bytes=settings.DATAVAX_MAX_FILE_SIZE_BYTES)
+            data, filename, mime_type = fetch_remote_file(remote_url, max_bytes=max_bytes)
             asset = FileAsset.create_from_bytes(data, filename=filename, declared_mime=mime_type)
             if not title:
                 title = filename
@@ -129,8 +151,8 @@ def create_share_handler(request: HttpRequest) -> HttpResponse:
                 base_title = title or "snippet"
                 raw_filename = base_title if "." in base_title else f"{base_title}{ext}"
             data = code_content.encode("utf-8")
-            if len(data) > settings.DATAVAX_MAX_FILE_SIZE_BYTES:
-                raise ValidationError(f"Максимальный размер файла — {settings.DATAVAX_MAX_FILE_SIZE_MB} МБ.")
+            if len(data) > max_bytes:
+                raise ValidationError(f"Максимальный размер файла — {max_mb} МБ.")
             asset = FileAsset.create_from_bytes(data, filename=raw_filename)
             if not title:
                 title = raw_filename
@@ -142,15 +164,25 @@ def create_share_handler(request: HttpRequest) -> HttpResponse:
         messages.error(request, exc.message)
         return redirect("shares:new")
 
-    expire_date = parse_expiration(expire_preset=expire_preset, expire_date_str=expire_date_str)
+    if is_guest:
+        expire_date = guest_expiration()
+        share_slug = make_slug()
+        identity = guest_identity(request)
+    else:
+        expire_date = parse_expiration(expire_preset=expire_preset, expire_date_str=expire_date_str)
+        share_slug = None
+        identity = ""
+
     share = create_share_record(
         asset=asset,
         title=title,
         description=description,
         user=request.user,
-        is_anonymous=is_anonymous,
+        is_anonymous=is_anonymous or is_guest,
         password=password,
         expire_date=expire_date,
+        slug=share_slug,
+        guest_identity=identity,
     )
 
     if save_to_drive and request.user.is_authenticated:
@@ -162,12 +194,14 @@ def create_share_handler(request: HttpRequest) -> HttpResponse:
         except ValidationError as exc:
             messages.warning(request, f"Шейр создан, но не сохранён на диск: {exc.message}")
 
-    share_path = reverse("shares:detail", kwargs={"hash_id": share.hash_id})
+    share_key = share.slug or share.hash_id
+    share_path = reverse("shares:detail", kwargs={"hash_id": share_key})
     if _is_ajax(request):
         return JsonResponse(
             {
                 "success": True,
                 "hash_id": share.hash_id,
+                "slug": share.slug,
                 "share_url": request.build_absolute_uri(share_path),
                 "redirect_url": share_path,
             },
@@ -178,7 +212,16 @@ def create_share_handler(request: HttpRequest) -> HttpResponse:
 
 def share_detail_page(request: HttpRequest, hash_id: str) -> HttpResponse:
     """Display a shared file/code page with expiration and password enforcement."""
-    share = get_object_or_404(Share.objects.select_related("asset", "user", "user__profile"), hash_id=hash_id)
+    share = (
+        Share.objects.select_related("asset", "user", "user__profile")
+        .filter(slug=hash_id)
+        .first()
+    )
+    if share is None:
+        share = get_object_or_404(
+            Share.objects.select_related("asset", "user", "user__profile"),
+            hash_id=hash_id,
+        )
 
     if share.is_expired:
         return render(request, "shares/expired.html", {"share": share}, status=410)
@@ -225,7 +268,9 @@ def share_detail_page(request: HttpRequest, hash_id: str) -> HttpResponse:
         "user_liked": user_liked,
         "can_delete": can_delete,
         "report_reasons": Report.REASON_CHOICES,
-        "share_url": request.build_absolute_uri(reverse("shares:detail", kwargs={"hash_id": share.hash_id})),
+        "share_url": request.build_absolute_uri(
+            reverse("shares:detail", kwargs={"hash_id": share.slug or share.hash_id})
+        ),
     }
     return render(request, "shares/detail.html", context)
 
